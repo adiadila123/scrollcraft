@@ -1,8 +1,7 @@
-/* GLSL for the hero. Points fly from a scattered origin to their place on the face, glow on arrival and part around the pointer. */
+/* GLSL for the hero. Points fly from a scattered origin to their place on the face, glow on arrival. */
 
 export const pointVS = /* glsl */ `
 uniform float uP; uniform float uTime; uniform float uScale; uniform float uFade;
-uniform vec3 uMouse; uniform vec3 uMouseVel; uniform float uMouseAmt;
 attribute vec3 aSeed; attribute vec3 aCol; attribute float aSize;
 varying vec3 vCol; varying float vA;
 void main() {
@@ -17,13 +16,6 @@ void main() {
   float ph = uTime * 1.2 + s.z * 6.2831;
   p += vec3(sin(ph + s.x * 9.0), cos(ph * 0.9 + s.y * 9.0), sin(ph * 0.7 + s.z * 9.0)) * 0.35 * w;
   p += vec3(sin(uTime * 0.9 + s.x * 40.0), cos(uTime * 0.8 + s.y * 40.0), sin(uTime * 0.7 + s.z * 40.0)) * 0.004 * m;
-  vec2 dm = p.xy - uMouse.xy;
-  float dd = length(dm);
-  float f = exp(-dd * dd / (2.0 * 0.22 * 0.22)) * uMouseAmt * m;
-  vec2 jit = vec2(sin(uTime * 3.0 + s.x * 50.0), cos(uTime * 2.6 + s.y * 50.0));
-  p.xy += uMouseVel.xy * f * (0.8 + s.x * 0.8);
-  p.xy += jit * f * 0.035;
-  p.z += f * (0.12 + s.z * 0.25);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   float v = clamp(max(aCol.r, max(aCol.g, aCol.b)) / 1.5, 0.0, 1.0);
@@ -32,11 +24,10 @@ void main() {
   float arrive = a * (1.0 - a) * 4.0;
   vec3 col = mix(aCol, vec3(0.35, 0.8, 1.0) * (0.6 + v), (1.0 - m) * 0.75);
   col += vec3(0.4, 0.8, 1.0) * arrive * 0.7;
-  col += vec3(0.25, 0.55, 0.9) * f * 0.8;
   float appear = 0.1 + 0.9 * smoothstep(0.0, 0.5, a);
   vCol = col;
   vA = (0.3 + 0.7 * v) * appear * breathe;
-  float sz = aSize * (1.0 + arrive * 0.8) * (1.0 + f * 0.6);
+  float sz = aSize * (1.0 + arrive * 0.8);
   gl_PointSize = max(1.5, sz * uScale / (-mv.z));
 }
 `;

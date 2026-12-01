@@ -4,13 +4,10 @@ import {
   BufferGeometry,
   Group,
   PerspectiveCamera,
-  Plane,
   Points,
-  Raycaster,
   Scene,
   ShaderMaterial,
   Vector2,
-  Vector3,
   WebGLRenderer,
 } from 'three';
 import { mulberry } from '@/lib/motion';
@@ -75,9 +72,6 @@ export function createHero(o: HeroOptions): () => void {
     uTime: { value: 0 },
     uScale: { value: 1000 },
     uFade: { value: 1 },
-    uMouse: { value: new Vector3() },
-    uMouseAmt: { value: 0 },
-    uMouseVel: { value: new Vector3() },
   };
   const mat = (vs: string) =>
     new ShaderMaterial({
@@ -238,16 +232,9 @@ export function createHero(o: HeroOptions): () => void {
   showProgress();
   if (o.reduced) U.uFade.value = 0;
 
-  /* the pointer pushes particles aside */
-  const ndc = new Vector2(),
-    raycaster = new Raycaster(),
-    plane = new Plane(new Vector3(0, 0, 1), -0.3);
-  const hit = new Vector3(),
-    prevMouse = new Vector3(),
-    vtmp = new Vector3(),
-    mouseTarget = new Vector3();
-  let amtTarget = 0,
-    mx = 0,
+  /* the head turns to follow the pointer */
+  const ndc = new Vector2();
+  let mx = 0,
     my = 0,
     rx = 0,
     ry = 0;
@@ -261,24 +248,7 @@ export function createHero(o: HeroOptions): () => void {
     if (!setPointer(ev)) return;
     mx = ndc.x;
     my = -ndc.y;
-    amtTarget = 1;
   });
-  on('pointerdown', (ev) => {
-    if (setPointer(ev)) amtTarget = 1;
-  });
-  const release = (ev: PointerEvent) => {
-    if (ev.pointerType === 'touch') amtTarget = 0;
-  };
-  on('pointerup', release);
-  on('pointercancel', release);
-  on('blur', () => {
-    amtTarget = 0;
-  });
-  const leave = () => {
-    amtTarget = 0;
-  };
-  document.documentElement.addEventListener('pointerleave', leave);
-  offs.push(() => document.documentElement.removeEventListener('pointerleave', leave));
 
   let visible = true;
   const io = new IntersectionObserver(([e]) => {
@@ -299,19 +269,7 @@ export function createHero(o: HeroOptions): () => void {
     rx += (swayX - rx) * 0.05;
     group.rotation.y = ry;
     group.rotation.x = rx;
-    group.updateMatrixWorld(true);
 
-    raycaster.setFromCamera(ndc, camera);
-    if (raycaster.ray.intersectPlane(plane, hit)) {
-      mouseTarget.copy(hit);
-      group.worldToLocal(mouseTarget);
-      prevMouse.copy(U.uMouse.value);
-      U.uMouse.value.lerp(mouseTarget, 0.18);
-      vtmp.copy(U.uMouse.value).sub(prevMouse).multiplyScalar(6.0);
-      if (vtmp.length() > 0.35) vtmp.setLength(0.35);
-      U.uMouseVel.value.lerp(vtmp, 0.12);
-    }
-    U.uMouseAmt.value += (amtTarget - U.uMouseAmt.value) * 0.08;
     renderer.render(scene, camera);
   });
 
